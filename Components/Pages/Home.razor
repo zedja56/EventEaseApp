@@ -1,0 +1,37 @@
+@page "/"
+@page "/events"
+@rendermode InteractiveServer
+@using EventEase.Models
+
+<PageTitle>Events</PageTitle>
+
+<h1>Events</h1>
+<p>Browse upcoming events and select one for more details.</p>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    @foreach (var eventInfo in EventCatalog.Events.Skip(pageIndex * pageSize).Take(pageSize))
+    {
+        <div class="col">
+            <EventCard @key="eventInfo.Id" Event="eventInfo" />
+        </div>
+    }
+</div>
+
+@if (pageCount > 1)
+{
+    <p class="small text-muted mt-4 mb-2">Card preview edits are reset when you change pages.</p>
+    <nav class="d-flex align-items-center gap-3" aria-label="Event pages">
+        <button class="btn btn-outline-primary" @onclick="PreviousPage" disabled="@(pageIndex == 0)">Previous</button>
+        <span role="status">Page @(pageIndex + 1) of @pageCount</span>
+        <button class="btn btn-outline-primary" @onclick="NextPage" disabled="@(pageIndex >= pageCount - 1)">Next</button>
+    </nav>
+}
+
+@code {
+    private const int pageSize = 12;
+    private int pageIndex;
+    private int pageCount => (EventCatalog.Events.Count - 1) / pageSize + 1;
+
+    private void PreviousPage() => pageIndex = Math.Max(0, pageIndex - 1);
+    private void NextPage() => pageIndex = Math.Min(pageCount - 1, pageIndex + 1);
+}

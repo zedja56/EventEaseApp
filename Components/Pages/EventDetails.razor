@@ -1,0 +1,28 @@
+@page "/events/{Id:int}"
+@using EventEase.Models
+
+<PageTitle>Event details</PageTitle>
+
+@if (eventInfo is null)
+{
+    <h1>Event not found</h1>
+    <p>We couldn't find an event with that ID.</p>
+    <a href="events">Back to events</a>
+}
+else
+{
+    <h1>@eventInfo.Name</h1>
+    <p><strong>Date:</strong> <time datetime="@eventInfo.Date.ToString("yyyy-MM-dd")">@eventInfo.Date.ToString("MMMM d, yyyy")</time></p>
+    <p><strong>Location:</strong> @eventInfo.Location</p>
+    <a class="btn btn-primary" href="@($"events/{eventInfo.Id}/register")">Registration</a>
+    <a class="btn btn-link" href="events">Back to events</a>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EventInfo? eventInfo;
+
+    protected override void OnParametersSet() => eventInfo = EventCatalog.Find(Id);
+}

@@ -1,0 +1,7 @@
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\EventEase.exe
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\appsettings.Development.json
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\appsettings.json
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\EventEase.dll
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\EventEase.runtimeconfig.json
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\EventEase.pdb
+C:\Users\Admin\.copilot\session-state\59001f72-ddc0-4127-b2c4-ffdbc8f29e9e\files\activity3-publish\EventEase.deps.json

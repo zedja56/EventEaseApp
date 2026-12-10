@@ -1,0 +1,118 @@
+@page "/my-events"
+@rendermode InteractiveServer
+@using EventEase.Models
+@using EventEase.Services
+@inject BrowserSession Session
+
+<PageTitle>My events</PageTitle>
+
+<h1>My events</h1>
+<p>This browser-only demo does not send registrations or attendance to an organizer. Anyone using this browser profile can see or change this data.</p>
+
+@if (Session.Error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Session.Error</div>
+}
+
+@if (!Session.IsLoaded)
+{
+    @if (Session.Error is null)
+    {
+        <p role="status">Loading your local session...</p>
+    }
+    else
+    {
+        <button type="button" class="btn btn-outline-primary me-2" @onclick="LoadAsync" disabled="@busy">Try again</button>
+        <button type="button" class="btn btn-outline-danger" @onclick="ClearAsync" disabled="@busy">Clear local data</button>
+    }
+}
+else if (Session.Current is not { } current)
+{
+    <p>You haven't registered for any events in this browser.</p>
+    <a href="events">Browse events</a>
+}
+else
+{
+    <p><strong>Local session:</strong> @current.Name (@current.Email)</p>
+    <h2>Attendance</h2>
+    <p>Mark your own attendance below. This is a personal record, not an official check-in.</p>
+    <ul class="list-group mb-3">
+        @foreach (var registration in current.Registrations)
+        {
+            var eventInfo = EventCatalog.Find(registration.EventId);
+            <li class="list-group-item">
+                @if (eventInfo is null)
+                {
+                    <strong>Unavailable event (@registration.EventId)</strong>
+                }
+                else
+                {
+                    <a href="@($"events/{eventInfo.Id}")">@eventInfo.Name</a>
+                    <span> — @eventInfo.Date.ToString("MMMM d, yyyy")</span>
+                }
+                <div class="mt-2">
+                    <span>@(registration.Attended ? "Marked attended" : "Not marked attended")</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary ms-2"
+                            @onclick="() => SetAttendanceAsync(registration.EventId, !registration.Attended)" disabled="@busy">
+                        @(registration.Attended ? "Undo attendance" : "Mark attended")
+                        <span class="visually-hidden"> for @(eventInfo?.Name ?? $"event {registration.EventId}")</span>
+                    </button>
+                </div>
+            </li>
+        }
+    </ul>
+    <a class="btn btn-link ps-0" href="events">Browse events</a>
+    <button type="button" class="btn btn-outline-danger" @onclick="ClearAsync" disabled="@busy">Clear local data</button>
+}
+
+@code {
+    private bool busy;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        busy = true;
+        try
+        {
+            await Session.LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SetAttendanceAsync(int eventId, bool attended)
+    {
+        busy = true;
+        try
+        {
+            await Session.SetAttendanceAsync(eventId, attended);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        busy = true;
+        try
+        {
+            await Session.ClearAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

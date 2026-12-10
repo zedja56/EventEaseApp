@@ -1,0 +1,141 @@
+@page "/events/{Id:int}/register"
+@rendermode InteractiveServer
+@using EventEase.Models
+@using EventEase.Services
+@inject BrowserSession Session
+
+<PageTitle>Event registration</PageTitle>
+
+@if (eventInfo is null)
+{
+    <h1>Event not found</h1>
+    <p>We couldn't find an event with that ID.</p>
+    <a href="events">Back to events</a>
+}
+else
+{
+    <h1>Registration: @eventInfo.Name</h1>
+    <p><strong>Date:</strong> <time datetime="@eventInfo.Date.ToString("yyyy-MM-dd")">@eventInfo.Date.ToString("MMMM d, yyyy")</time></p>
+    <p><strong>Location:</strong> @eventInfo.Location</p>
+    <p>This demo saves your name, email and registrations in this browser only. They are not sent to an event organizer. Saving a registration updates the profile used for all your events.</p>
+
+    @if (Session.Error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Session.Error</div>
+    }
+
+    @if (!Session.IsLoaded)
+    {
+        @if (Session.Error is null)
+        {
+            <p role="status">Loading your local session...</p>
+        }
+        else
+        {
+            <button type="button" class="btn btn-outline-primary me-2" @onclick="LoadAsync" disabled="@busy">Try again</button>
+            <button type="button" class="btn btn-outline-danger" @onclick="ClearAsync" disabled="@busy">Clear local data</button>
+        }
+    }
+    else
+    {
+        @if (registered)
+        {
+            <div class="alert alert-success" role="status">Registration saved in this browser. <a href="my-events">View your events and attendance</a>.</div>
+        }
+        <EditForm Model="input" OnValidSubmit="RegisterAsync" FormName="registration">
+            <DataAnnotationsValidator />
+            <div class="mb-3">
+                <label class="form-label" for="registration-name">Name</label>
+                <InputText id="registration-name" class="form-control" @bind-Value="input.Name" autocomplete="name" aria-describedby="registration-name-error" />
+                <ValidationMessage For="@(() => input.Name)" id="registration-name-error" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="registration-email">Email</label>
+                <InputText id="registration-email" class="form-control" @bind-Value="input.Email" type="email" autocomplete="email" aria-describedby="registration-email-error" />
+                <ValidationMessage For="@(() => input.Email)" id="registration-email-error" />
+            </div>
+            <button type="submit" class="btn btn-primary" disabled="@busy">Save registration</button>
+        </EditForm>
+    }
+
+    <a class="btn btn-link ps-0 mt-3" href="@($"events/{eventInfo.Id}")">Back to event details</a>
+    <a class="btn btn-link mt-3" href="events">Back to events</a>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EventInfo? eventInfo;
+    private RegistrationInput input = new();
+    private bool registered;
+    private bool busy;
+
+    protected override void OnParametersSet()
+    {
+        eventInfo = EventCatalog.Find(Id);
+        registered = false;
+        PopulateProfile();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Session.IsLoaded && Session.Error is null && eventInfo is not null && !busy)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        busy = true;
+        try
+        {
+            await Session.LoadAsync();
+            PopulateProfile();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void PopulateProfile()
+    {
+        if (Session.Current is { } current)
+        {
+            input = new RegistrationInput { Name = current.Name, Email = current.Email };
+        }
+    }
+
+    private async Task RegisterAsync()
+    {
+        busy = true;
+        try
+        {
+            registered = await Session.RegisterAsync(Id, input);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        busy = true;
+        try
+        {
+            if (await Session.ClearAsync())
+            {
+                input = new();
+                registered = false;
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

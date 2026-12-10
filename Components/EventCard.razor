@@ -1,0 +1,88 @@
+@using EventEase.Models
+@using System.ComponentModel.DataAnnotations
+
+<article class="card h-100">
+    <div class="card-body">
+        <h2 class="card-title h4">@previewName</h2>
+        <p class="card-text">
+            <strong>Date:</strong> <time datetime="@previewDate.ToString("yyyy-MM-dd")">@previewDate.ToString("MMMM d, yyyy")</time><br />
+            <strong>Location:</strong> @previewLocation
+        </p>
+        <a class="btn btn-primary" href="@($"events/{Event.Id}")">View details</a>
+
+        <details class="mt-3">
+            <summary>Edit card preview</summary>
+            <p class="small text-muted mt-2">Changes are temporary and do not update the event or registration. The preview updates when all fields are valid.</p>
+            <EditForm EditContext="editContext" FormName="@($"event-preview-{Event.Id}")">
+                <DataAnnotationsValidator />
+                <div class="mb-2">
+                    <label class="form-label" for="@($"event-name-{Event.Id}")">Event name</label>
+                    <InputText class="form-control" id="@($"event-name-{Event.Id}")" @bind-Value="editModel.Name" aria-describedby="@($"event-name-error-{Event.Id}")" />
+                    <ValidationMessage For="@(() => editModel.Name)" id="@($"event-name-error-{Event.Id}")" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="@($"event-date-{Event.Id}")">Date</label>
+                    <InputDate class="form-control" id="@($"event-date-{Event.Id}")" @bind-Value="editModel.Date" aria-describedby="@($"event-date-error-{Event.Id}")" />
+                    <ValidationMessage For="@(() => editModel.Date)" id="@($"event-date-error-{Event.Id}")" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label" for="@($"event-location-{Event.Id}")">Location</label>
+                    <InputText class="form-control" id="@($"event-location-{Event.Id}")" @bind-Value="editModel.Location" aria-describedby="@($"event-location-error-{Event.Id}")" />
+                    <ValidationMessage For="@(() => editModel.Location)" id="@($"event-location-error-{Event.Id}")" />
+                </div>
+            </EditForm>
+        </details>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventInfo Event { get; set; } = default!;
+
+    private string previewName = string.Empty;
+    private DateTime previewDate;
+    private string previewLocation = string.Empty;
+    private EventInfo? previousEvent;
+    private PreviewModel editModel = default!;
+    private EditContext editContext = default!;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(previousEvent, Event))
+        {
+            return;
+        }
+
+        previousEvent = Event;
+        previewName = Event.Name;
+        previewDate = Event.Date;
+        previewLocation = Event.Location;
+        editModel = new PreviewModel { Name = Event.Name, Date = Event.Date, Location = Event.Location };
+        editContext = new EditContext(editModel);
+        editContext.OnFieldChanged += HandleFieldChanged;
+    }
+
+    private void HandleFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        if (editContext.Validate())
+        {
+            previewName = editModel.Name;
+            previewDate = editModel.Date!.Value;
+            previewLocation = editModel.Location;
+        }
+    }
+
+    private sealed class PreviewModel
+    {
+        [Required(ErrorMessage = "Enter an event name.")]
+        [StringLength(100, ErrorMessage = "Event name must be 100 characters or fewer.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter a valid date.")]
+        public DateTime? Date { get; set; }
+
+        [Required(ErrorMessage = "Enter a location.")]
+        [StringLength(160, ErrorMessage = "Location must be 160 characters or fewer.")]
+        public string Location { get; set; } = string.Empty;
+    }
+}
